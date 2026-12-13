@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import WaitingZone from "./WaitingZone";
 
-const API_URL = "http://10.211.61.84:5000";
+const API_URL = "https://smartdine-qr-restaurant-system.onrender.com";
 
 export default function GamesPage() {
   const queryTable = new URLSearchParams(
