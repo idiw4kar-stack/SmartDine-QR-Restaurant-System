@@ -1,4 +1,4 @@
-const foodRoutes = require("./routes/foodRoutes");
+const foodRoutes = require("./routes/FodRoutes");
 const orderRoutes = require("./routes/OrderRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 
