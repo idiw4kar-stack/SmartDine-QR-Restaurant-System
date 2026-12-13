@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from "react";
 import "./App.css";
 
-const API_URL = "http://10.211.61.84:5000";
-
+const API_URL = "https://smartdine-qr-restaurant-system.onrender.com";
 const CATEGORIES = [
   "Starters",
   "Main Course",
