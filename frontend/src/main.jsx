@@ -8,7 +8,7 @@ import Admin from "./Admin.jsx";
 import Kitchen from "./Kitchen.jsx";
 import GamesPage from "./GamesPage.jsx";
 
-const API_URL = "http://10.211.61.84:5000";
+const API_URL = "https://smartdine-qr-restaurant-system.onrender.com";
 
 function LoginPage({ role, onLogin }) {
   const [username, setUsername] = useState("");

@@ -2,8 +2,7 @@ import React, { useState, useEffect } from "react";
 import QRCode from "qrcode";
 import "./App.css";
 
-const API_URL = "http://10.211.61.84:5000";
-
+const API_URL = "https://smartdine-qr-restaurant-system.onrender.com";
 function App() {const [orderHistory, setOrderHistory] = useState(() => {
   try {
     return JSON.parse(
@@ -160,8 +159,7 @@ localStorage.setItem(
       const codes = {};
 
       for (const table of tables) {
-        const url = `http://10.211.61.84:5173/?table=${table}`;
-
+        const url = `${window.location.origin}/?table=${table}`;
         try {
           codes[table] = await QRCode.toDataURL(url, {
             width: 250,

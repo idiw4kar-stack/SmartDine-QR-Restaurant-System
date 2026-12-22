@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-const API_URL = "http://10.211.61.84:5000";
+const API_URL = "https://smartdine-qr-restaurant-system.onrender.com";
 
 function Kitchen() {
   // GET JWT TOKEN
@@ -19,11 +19,13 @@ function Kitchen() {
   const fetchOrders = async () => {
     try {
       const response = await fetch(`${API_URL}/api/orders`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      });
-
+  method: "GET",
+  cache: "no-store",
+  headers: {
+    Authorization: `Bearer ${token}`,
+    "Cache-Control": "no-cache"
+  }
+});
       if (!response.ok) {
         throw new Error("Failed to fetch orders");
       }
