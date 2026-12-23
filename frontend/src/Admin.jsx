@@ -11,12 +11,17 @@ function Admin() {
   const token = savedUser?.token;
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeNav, setActiveNav] = useState("dashboard");
+const navigateToSection = (sectionId) => {
+  setActiveNav(sectionId);
 
-  const navigateToSection = (sectionId) => {
-    setActiveNav(sectionId);
-    if (window.innerWidth <= 760) setSidebarOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  if (sectionId === "location") {
+    fetchRestaurantLocation();
+  }
+
+  if (window.innerWidth <= 760) setSidebarOpen(false);
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
 
   const handleAdminLogout = () => {
     const confirmed = window.confirm("Are you sure you want to logout?");
@@ -47,6 +52,118 @@ function Admin() {
   const [analyticsPeriod, setAnalyticsPeriod] = useState("daily");
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
   const [selectedTable, setSelectedTable] = useState(1);
+  // RESTAURANT LOCATION STATES
+const [restaurantLocation, setRestaurantLocation] = useState({
+  latitude: "",
+  longitude: "",
+  radiusMeters: 200
+});
+
+const [locationLoading, setLocationLoading] = useState(false);
+const [locationSaving, setLocationSaving] = useState(false);
+const [locationMessage, setLocationMessage] = useState("");
+// FETCH SAVED RESTAURANT LOCATION
+const fetchRestaurantLocation = async () => {
+  try {
+    setLocationLoading(true);
+    setLocationMessage("");
+
+    const response = await fetch(
+      `${API_URL}/api/settings/location`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        setLocationMessage("Restaurant location not configured yet.");
+        return;
+      }
+
+      throw new Error(data.message || "Failed to fetch location");
+    }
+
+    setRestaurantLocation(data);
+
+  } catch (error) {
+    setLocationMessage(error.message);
+  } finally {
+    setLocationLoading(false);
+  }
+};
+
+// GET CURRENT ADMIN DEVICE LOCATION
+const setCurrentRestaurantLocation = () => {
+  setLocationMessage("");
+
+  if (!navigator.geolocation) {
+    setLocationMessage("GPS is not supported by this browser.");
+    return;
+  }
+
+  setLocationLoading(true);
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      setRestaurantLocation(prev => ({
+        ...prev,
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      }));
+
+      setLocationMessage("Current location captured successfully.");
+      setLocationLoading(false);
+    },
+    (error) => {
+      setLocationMessage(
+        error.code === 1
+          ? "Please allow location permission."
+          : "Unable to get location. Please try again."
+      );
+
+      setLocationLoading(false);
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+};
+
+// SAVE RESTAURANT LOCATION
+const saveRestaurantLocation = async () => {
+  try {
+    setLocationSaving(true);
+    setLocationMessage("");
+
+    const response = await fetch(
+      `${API_URL}/api/settings/location`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(restaurantLocation)
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to save location");
+    }
+
+    setRestaurantLocation(data.settings);
+    setLocationMessage("Restaurant location saved successfully!");
+
+  } catch (error) {
+    setLocationMessage(error.message);
+  } finally {
+    setLocationSaving(false);
+  }
+};
 
   // CUSTOMER FEEDBACK STATES
   const [feedback, setFeedback] = useState([]);
@@ -749,7 +866,8 @@ const printAllQRCodes = () => {
             ["qrcodes", "📱", "Table QR Codes"],
             ["orders", "📋", "Customer Orders"],
             ["analytics", "📊", "Sales Analytics"],
-            ["feedback", "⭐", "Customer Feedback"]
+            ["feedback", "⭐", "Customer Feedback"],
+            ["location", "📍", "Restaurant Location"]
           ].map(([id, icon, label]) => (
             <button key={id} type="button" className={`sidebar-link ${activeNav === id ? "active" : ""}`} onClick={() => navigateToSection(id)} title={label}>
               <span className="sidebar-icon">{icon}</span><span className="sidebar-label">{label}</span>
@@ -1805,6 +1923,7 @@ const printAllQRCodes = () => {
                 ))}
                 <h3>Total: ₹{order.totalAmount}</h3>
                 <button type="button" className="table-action dark" onClick={() => setSelectedOrder(null)}>Close Details</button>
+              
               </div>
             );
           })()}
@@ -1815,7 +1934,93 @@ const printAllQRCodes = () => {
 
         </>
       )}
+{/* RESTAURANT LOCATION SETTINGS */}
 
+{activeNav === "location" && (
+  <section className="section">
+    <h2 className="section-title">
+      📍 Restaurant Location Settings
+    </h2>
+
+    <div className="food-form">
+      <h3>Restaurant GPS Configuration</h3>
+
+      <p>
+        Set the restaurant's permanent GPS location.
+        Customer orders will be allowed within the configured radius.
+      </p>
+
+      <button
+        type="button"
+        className="food-action-btn edit-btn"
+        onClick={setCurrentRestaurantLocation}
+        disabled={locationLoading}
+      >
+        {locationLoading ? "Getting Location..." : "📍 Set Current Location"}
+      </button>
+
+      <div style={{ marginTop: "20px" }}>
+        <label>Latitude</label>
+        <input
+          type="number"
+          step="any"
+          value={restaurantLocation.latitude}
+          onChange={(e) =>
+            setRestaurantLocation(prev => ({
+              ...prev,
+              latitude: e.target.value
+            }))
+          }
+          placeholder="Restaurant latitude"
+        />
+
+        <label>Longitude</label>
+        <input
+          type="number"
+          step="any"
+          value={restaurantLocation.longitude}
+          onChange={(e) =>
+            setRestaurantLocation(prev => ({
+              ...prev,
+              longitude: e.target.value
+            }))
+          }
+          placeholder="Restaurant longitude"
+        />
+
+        <label>Allowed Radius (Metres)</label>
+        <input
+          type="number"
+          min="1"
+          max="5000"
+          value={restaurantLocation.radiusMeters}
+          onChange={(e) =>
+            setRestaurantLocation(prev => ({
+              ...prev,
+              radiusMeters: e.target.value
+            }))
+          }
+        />
+
+        <button
+          type="button"
+          className="food-action-btn edit-btn"
+          onClick={saveRestaurantLocation}
+          disabled={locationSaving}
+          style={{ marginTop: "18px" }}
+        >
+          {locationSaving ? "Saving..." : "💾 Save Location"}
+        </button>
+      </div>
+
+      {locationMessage && (
+        <p style={{ marginTop: "15px", fontWeight: "bold" }}>
+          {locationMessage}
+        </p>
+      )}
+    </div>
+  </section>
+)}
 
     </div>
       </div>

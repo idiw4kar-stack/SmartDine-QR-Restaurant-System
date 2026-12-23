@@ -5,8 +5,27 @@ const crypto = require("crypto");
 
 const Order = require("../models/Order");
 const Food = require("../models/Food");
+const RestaurantSettings = require("../models/RestaurantSettings");
 const authMiddleware = require("../middleware/authMiddleware");
+// CALCULATE DISTANCE BETWEEN CUSTOMER AND RESTAURANT
+const calculateDistance = (lat1, lon1, lat2, lon2) => {
+  const R = 6371000;
 
+  const toRadians = (degree) => degree * Math.PI / 180;
+
+  const dLat = toRadians(lat2 - lat1);
+  const dLon = toRadians(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(lat1)) *
+    Math.cos(toRadians(lat2)) *
+    Math.sin(dLon / 2) ** 2;
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c;
+};
 // Only Admin and Kitchen can access staff APIs
 const staffOnly = (req, res, next) => {
   if (!["admin", "kitchen"].includes(req.user?.role)) {
@@ -34,15 +53,69 @@ const allowedPaymentMethods = [
 
 router.post("/place", async (req, res) => {
   try {
-    const {
-      tableNumber,
-      customerName,
-      whatsappNumber,
-      items,
-      paymentMethod,
-      demoPaymentSuccess
-    } = req.body;
+   const {
+  tableNumber,
+  customerName,
+  whatsappNumber,
+  items,
+  paymentMethod,
+  demoPaymentSuccess,
+  customerLocation
+} = req.body;
+// ========================================
+// CUSTOMER GPS VERIFICATION
+// ========================================
 
+const customerLat = Number(customerLocation?.latitude);
+const customerLng = Number(customerLocation?.longitude);
+const customerAccuracy = Number(customerLocation?.accuracy);
+const locationTimestamp = Number(customerLocation?.timestamp);
+const locationAge = Date.now() - locationTimestamp;
+
+if (
+  !customerLocation ||
+  !Number.isFinite(customerLat) ||
+  !Number.isFinite(customerLng) ||
+  customerLat < -90 ||
+  customerLat > 90 ||
+  customerLng < -180 ||
+customerLng > 180 ||
+!Number.isFinite(customerAccuracy) ||
+customerAccuracy <= 0 ||
+customerAccuracy > 100 ||
+!Number.isFinite(locationTimestamp) ||
+locationAge < 0 ||
+locationAge > 60000
+) {
+  return res.status(400).json({
+    message: "Valid customer GPS location is required."
+  });
+}
+
+// FETCH RESTAURANT LOCATION
+const restaurantSettings = await RestaurantSettings.findOne();
+
+if (!restaurantSettings) {
+  return res.status(403).json({
+    message: "Restaurant location is not configured yet."
+  });
+}
+
+// CALCULATE DISTANCE
+const distance = calculateDistance(
+  restaurantSettings.latitude,
+  restaurantSettings.longitude,
+  customerLat,
+  customerLng
+);
+
+if (distance > restaurantSettings.radiusMeters) {
+  return res.status(403).json({
+    message: "You are outside the restaurant's allowed ordering area.",
+    distance: Math.round(distance),
+    allowedRadius: restaurantSettings.radiusMeters
+  });
+}
     const selectedPayment =
       paymentMethod || "PAY_AT_TABLE";
 

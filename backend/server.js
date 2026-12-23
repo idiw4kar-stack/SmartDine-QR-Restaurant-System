@@ -8,7 +8,7 @@ const foodRoutes = require("./routes/FoodRoutes");
 const orderRoutes = require("./routes/OrderRoutes");
 const feedbackRoutes = require("./routes/FeedbackRoutes");
 const authRoutes = require("./routes/authRoutes");
-
+const settingsRoutes = require("./routes/settingsRoutes");
 const app = express();
 
 // MIDDLEWARE
@@ -20,6 +20,7 @@ app.use("/api/foods", foodRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/feedback", feedbackRoutes);
+app.use("/api/settings", settingsRoutes);
 
 // TEST ROUTE
 app.get("/", (req, res) => {

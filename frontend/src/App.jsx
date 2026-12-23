@@ -567,11 +567,41 @@ function App() {
 
         return;
       }
+// CUSTOMER GPS LOCATION
+const customerLocation = await new Promise((resolve, reject) => {
+  if (!navigator.geolocation) {
+    reject(new Error("GPS is not supported by this device."));
+    return;
+  }
 
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      resolve({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: position.coords.accuracy,
+        timestamp: position.timestamp
+      });
+    },
+    (error) => {
+      reject(
+        new Error(
+          "Please enable GPS and allow location permission to place your order."
+        )
+      );
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+});
       const orderData = {
         tableNumber: Number(tableNumber),
         customerName: customerName.trim(),
         whatsappNumber: cleanNumber,
+        customerLocation,
         paymentMethod,
 
         // Demo simulation only; this does not process a real payment.
